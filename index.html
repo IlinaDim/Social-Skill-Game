@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Social Skills Game</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css"/>
+</head>
+
+<body>
+    <!--set up screen, players choose connect condition, 
+    num of players, names, colors before starting game-->
+    <div id="setting-screen" class="screen active">
+        <h1 class="main-title"> Social Skills Connecting Game</h1>
+        <p class="tagline"> Connecting prompts, connect with each other!</p>
+
+        <!--connect condition selection, 4 or 5-->
+        <div class="setting-card">
+            <h2>Winning Connect Condition</h2>
+            <p style="margin-bottom:12px; font-size:0.8rem; color:#666;">
+                Choose how many in a row (vertical/horizontal/diagonal) to win:
+            </p>
+
+            <div class="options-row">
+                <!--data val stores val js reads when button is clicked-->
+                <button class="options-btn" data-val="4" onclick="optionSelected(this,'win')">4 in a row</button>
+                <button class="options-btn" data-val="5" onclick="optionSelected(this,'win')">5 in a row</button>
+            </div>
+        </div>
+
+        <!--num of players selected-->
+        <div class="setting-card">
+            <h2>Choose Number of Players: </h2>
+            <div class="options-row">
+                <button class="options-btn" data-val="2" onclick="optionSelected(this,'players')">2 players</button>
+                <button class="options-btn" data-val="3" onclick="optionSelected(this,'players')">3 players</button>
+                <button class="options-btn" data-val="4" onclick="optionSelected(this,'players')">4 players</button>
+            </div>
+        </div>
+
+        <!--player names + color options-->
+        <div class="setting-card" id="player-setting">
+            <h2>Player Names &amp; Choose Colors</h2>
+            <div id="player-rows"></div>
+            <!--err messg appears if form not filled correctly-->
+            <p class="err-messg" id="setting-err"></p>
+        </div>
+
+        <button class="startG-btn" onclick="startGame()">Start Game!</button>
+    </div>
+
+    <!--main game screen-->
+    <div id="game-screen" class="screen">
+        <div class= "topPage-bar">
+            <h1>Social Skills Connecting Game</h1>
+            <div class="currturn-indicator">
+                <!--color dot, background set by js to match curr player-->
+                <span class="currturn-dot" id="currturn-dot"></span>
+                <span id="turn-name">Player's Turn</span>
+            </div>
+            <!--shows '4 in row' or '5 in row' set by js-->
+            <div class="winner-badge" id="winner-badge">4 in a row</div>
+        </div>
+
+        <!--main content side bar on left, board on right-->
+        <div class="game-maincontent">
+            
+            <!--side bar of prompts-->
+            <div class="promptSidebar">
+                <h3>Prompt/Questions</h3>
+                <!--page tabs of 10 each, built by js-->
+                <div class="page-tabs" id="page-tabs"></div>
+                <!--prompt links for curr page, built by js-->
+                <div id="sidebar-links"></div>
+            </div>
+
+            <!--7*7 grid for board-->
+            <div class="board-area">
+                <div class="board" id="board"></div>
+            </div>    
+        </div>
+        <!--player section at bottom, one card per player-->
+        <div class="player-strippanel" id="player-strippanel"></div>
+    </div>
+
+    <!--popup shows when player clicks cell, displays full prompt + place pawn btn-->
+    <div class="popup-overlay" id="popup" onclick="closePopup(event)">
+        <div class="popup-box">
+            <!--return to board btn-->
+            <button class="goback-btn" onclick="closePopupDir()">
+                &larr; Go Back to Game Board
+            </button>
+
+            <!--label for questions-->
+            <div class="popup-num" id="popup-num">Prompt 1</div>
+
+            <!--full text for prompt set by js-->
+            <div class="popup-text" id="popup-text"></div>
+
+            <!--clicking bt places pawn into a cell, closes popup-->
+            <button class="droppawn-btn" id="droppawn-btn" onclick="dropPawn()">
+                I've answered, please place my pawn
+            </button>
+        </div>
+    </div>
+
+    <div id="winner-screen">
+        <div class="winner-box">
+            <div class="winner-emoji">&#127942;</div>
+            <div class="winner-title">You Win!</div>
+
+            <!--name of winning player, text + color set by js-->
+            <div class="winner-name" id="winner-name"></div>
+
+            <!--btn to reset all vars + return to settiing-->
+            <button class="playagain-btn" onclick="playAgain()">Would You Like to Play Again?</button>
+        </div>
+    </div>
+
+
+<!--javascript, at bottom of <body> so by time script runs, html above already exists--> 
+<script>
+
+ //prompts data, ordered arr list of 49 prompts
+ const PROMPTS= [
+    //prompts 1-10
+    "When you're having a conversation with someone, it's important that everyone has a chance to speak. If you notice you're talking a lot, try asking the other person a question. Let's say you're talking about your pet, what question could you ask them?",
+    "TRUE or FALSE: One way to be polite and thoughtful to those around you is to get in their personal space.", 
+    "When having a conversation, try to stay on the same topic as everyone else. Let’s say everyone is talking about funny movies, what is something you could share to keep the conversation going?", 
+    "TRUE or FALSE: If you feel angry and disagree with someone, it’s acceptable to put them down and yell at them.", 
+    "Sometimes when there is a disagreement, we have to compromise. Making a compromise means each person gives up something that they want in order to reach an agreement. Share an example of a compromise.", 
+    "PROMPT: “I can join in on a conversation by saying…”  ", 
+    "Taking responsibility when you make a mistake sounds like all of the following except: A) “That was my fault. I’d like to make up for it.”, B) “You started it!”, C) “I made a mistake. I’m really sorry. How could I make it better?” ", 
+    "PROMPT: How might someone feel if you told them, “Why are you playing that? It’s a dumb game.” What's a kinder way to phrase this? ", 
+    "A great way to connect with another person is to give them a compliment. Which of the following are compliments?: A) “Your science project is really cool!”, B) “I really like your shoes!”, C) “What happened to your hair?” ", 
+    "PROMPT: “I would make a great friend because I’m…” ",
+
+    //prompts 11-20
+    "If you were feeling nervous to be around others, which self-talk statement would be more helpful for you?: A) “Yikes, I’m really uncomfortable right now, but am getting better each time I try!”, B) “I’m so bad at being around other people. I’m always so weird.” ",
+    "TRUE or FALSE: If you’re not comfortable with doing something that a friend is pressuring you to do, it’s okay to say “I’m not really comfortable with that. Let’s do something else.” ", 
+    "One way to show a person that you’re interested in what they’re saying is to respond with encouraging comments. Which are encouraging comments?: A) “Sweet!”, B) “I really don’t care.”, C) “That’s awesome!” ", 
+    "PROMPT: How might someone feel if you told them, “Do you want to work together on this project?” ", 
+    "What are 2 things you could do for your family or friends to show them that you care about them?", 
+    "PROMPT: How might someone feel if you told them, ‘Gross. Get away from me. Your breath stinks.” What's a kinder way to phrase this?", 
+    "PROMPT: “When I’m around people I’ve never met before, I feel…” ", 
+    "What are some things you could say if you don’t understand what someone is saying?: A) “Could you please explain that more?”, B) “You make no sense.”, C) “I’m a little bit confused. Could you tell me in a different way?” ",
+    "TRUE or FALSE: If someone is talking to you about their favorite foods, a great way to keep the conversation going is to change the subject and start talking about your plans for the holiday break",
+    "PROMPT: “People enjoy being around me because I'm…” ",
+    
+    //prompts 21-30
+    "What are 2 different ways you can stay calm while interacting with someone who you feel frustrated or annoyed with?", 
+    "TRUE or FALSE: It’s okay to say something mean as long as you’re being honest.", 
+    "In order to make friends, we have to be good friends to ourselves too. What are 2 ways you can treat yourself with kindness?", 
+    "PROMPT: “Something that is challenging for me when I’m around other people is…” ", 
+    "TRUE or FALSE: A great way to start a conversation with someone is to ask about their interests.", 
+    "PROMPT: Share about a time when you showed kindness towards someone else.", 
+    "It’s hard to make friends if we don’t feel confident or believe in our own good qualities. Share 3 great things about yourself!", 
+    "PROMPT: How might someone feel if you told them, “I really enjoyed your presentation!” ",
+    "PROMPT: How might someone feel if you told them, “I bet I could beat you at football. You’re not that great.” What's a kinder way to say this?",
+    "What should you do if someone is blocking the door that you need to go through?: A) Politely say, “Excuse me. Thanks!”, B) Say, “You’re in my way. Move!” ",
+
+    //prompts 31-40
+    "What if someone was standing too close to you, what is something you could say or do to get your personal space back?", 
+    "TRUE or FALSE: It’s important to be yourself when you’re meeting new people and trying to befriend them.", 
+    "If someone asked you a question about what you did over the weekend, after answering them, what question could you ask back?", 
+    "PROMPT: “3 different places I can possibly meet new friends are…” ", 
+    "TRUE or FALSE: If someone tells you a joke, the best way to respond is to laugh (as long as that joke is not hurtful toward someone else)", 
+    "PROMPT: Share about a time someone showed you kindness. ", 
+    "PROMPT: How might someone feel if you told them, ‘No, you can’t be on our team. I don’t want to lose.” What's a kinder way to phrase this? ", 
+    "PROMPT How might someone feel if you told them, “Do you want to hang out after school?” ",
+    "What should you do if someone told you their dog died?: A) Tell them you’re sorry and be a good listener, B) Tell them about how great your dog is",
+    "What should you do if someone is chewing with their mouth open near you and it irritates you?: A) Focus your attention on something else, move further away, or politely ask them to stop, B) Say, “You are so disgusting!” ",
+
+    //prompts 41-49 
+    "What if you told a joke about your friend that you thought was funny, but your friend looked hurt? What could you do to make it better?", 
+    "PROMPT: “I can show that I am listening to someone by…” ", 
+    "PROMPT: Share about a time someone was rude to you, how you handled it, and what you wish you could have done differently. ", 
+    "PROMPT: How might someone feel if you told them, “Your painting is sort of ugly.” What's a kinder way to phrase this? ", 
+    "A great way to make a friend is find something you have in common with them. What are 3 things you enjoy doing that someone else might have in common with you? ", 
+    "When having a conversation, it’s important to listen to the other person speaking. Which of the following shows the other person you’re listening to them?: A) You look at them while they speak, B) You interrupt them. , C) You’re looking at the floor.", 
+    "TRUE or FALSE: The following are NOT good ways to end a conversation: A) “Time for me to get back home, but we should hang out again soon!”, B) “It was nice talking to you!” ", 
+    "PROMPT: How might someone feel if you told them, “Why do you have to be such a cry baby?” What's a kinder way to say this?",
+    "What should you do if someone gave you a gift you don’t like?: A) Say, “I’ll never use this.”, B) Thank them for the gift and remind yourself it’s the thought that counts "
+ ];
+ 
+ //color choices for pawns
+ const PAWNCOLOR= [
+    {name: 'Red', css: '#e74c3c'},
+    {name: 'Purple', css: '#9b59b6'},
+    {name: 'Green', css: '#27ae60'},
+    {name: 'Blue', css: '#2980b9'},
+ ];
+
+
+ //game state var, track everythihng in curr game session
+ //'let' is when val can change during game
+ //'null' is when no value is set yet, not 0 or ''
+ let winCondition= null;  //4 or 5 rows eneded to  win
+ let playersNum= null;
+ let players= [];  //arr of player objects name, color, colorIdx
+ let currPlayer= 0; 
+ let bState= [];  //49 item arr, null=empty, num=player indx
+ let selectedCell= null;  //indx of cell curr player clicks
+ let currPage= 0;  //page of sidebar being viewed (0 indexed)
+
+
+ //setting up screen logic
+
+ //optionSelected(btn, type) called when player clicks setup option btn, rows and/or player num
+ //parameters: 'btn' for when elem is clicked, 'type' for win condition or player count btns
+ function optionSelected(btn, type){
+    //querySelectorAll finds all matching elem
+    //forEach runs a func on each 
+    //removes 'selected'  highlight from all btns in this group
+    btn.parentElement.querySelectorAll('.options-btn').forEach(b=>b.classList.remove('selected'));
+
+    //highlight clicked btn
+    btn.classList.add('selected');
+
+    //btn.dataset.val reads the data-val="..." attribute from html
+    const val= parseInt(btn.dataset.val);  //convert string '4' to num 4
+
+    if(type==='win'){
+        winCondition= val;
+    } else {
+        playersNum= val;
+        buildPRows();  //rebuild input rows whenever player count updates
+    }
+ }
+
+ //buildPRows() creates one row per player inside setting card
+ //each row has player label, inputted name text, colors
+ function buildPRows() {
+  const container = document.getElementById('player-rows');
+  container.innerHTML = ''; // clear prev rows
+ 
+  for (let i = 0; i < playersNum; i++) {
+    //outer wrapper for rows
+    const rows = document.createElement('div');
+    rows.className = 'player-row';
+    rows.style.flexDirection = 'column';
+    rows.style.alignItems = 'flex-start';
+ 
+    //player input name + label 
+    const playerLabel = document.createElement('div');
+    playerLabel.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%';
+ 
+    const labl = document.createElement('label');
+    labl.textContent = 'Player ' + (i + 1) + ':';
+ 
+    const inpt = document.createElement('input');
+    inpt.type = 'text';
+    inpt.placeholder = 'Player ' + (i + 1) + ' name';
+    inpt.id = 'player-name-' + i; //unique id so can find later
+ 
+    playerLabel.appendChild(labl);
+    playerLabel.appendChild(inpt);
+    rows.appendChild(playerLabel);
+ 
+    //swatches for color
+    const rowColors = document.createElement('div');
+    rowColors.className = 'pColor-grid';
+    rowColors.style.marginTop = '8px';
+    rowColors.id = 'pColor-grid-' + i;
+ 
+    //one swatch per color chosen
+    PAWNCOLOR.forEach(function(c, ci) {
+      const wrapped = document.createElement('div');
+      wrapped.className = 'pColor-pick';
+ 
+      const colorSwatch = document.createElement('div');
+      colorSwatch.className = 'pColor-swatch';
+      colorSwatch.style.background = c.css;
+      colorSwatch.dataset.player = i;
+      colorSwatch.dataset.cIndx = ci;
+      colorSwatch.id = 'colorswatch-' + i + '-' + ci;
+      colorSwatch.onclick = (function(pi, ci2) {
+        return function() { colorPick(pi, ci2); };
+      })(i, ci);
+ 
+      const colorLabl = document.createElement('div');
+      colorLabl.className = 'pColor-label';
+      colorLabl.textContent = c.name;
+      colorLabl.style.color = c.css;
+ 
+      wrapped.appendChild(colorSwatch);
+      wrapped.appendChild(colorLabl);
+      rowColors.appendChild(wrapped);
+    });
+ 
+    rows.appendChild(rowColors);
+    container.appendChild(rows);
+  }
+}
+
+
+//colorPick(pIndx, cIndx) called when player picks a color swatch, makes sure each color only claimed by one player
+//parameters: pIndx-which player is picking(0/1/2/3), cIndex- what color chosen(0-re,1-pur,2-gr,3-bl)
+function colorPick(pIndx, cIndx) {
+    
+    var claimedBy= {};  //find what colors alr claimed by other p
+
+    for (var i=0; i<playersNum; i++) {
+        var cGrid= document.getElementById('pColor-grid-' + i);
+        if(!cGrid) continue;
+        cGrid.querySelectorAll('.pColor-swatch.colorChosen').forEach(function(swa) {
+            if (parseInt(swa.dataset.player) != pIndx){
+                claimedBy[swa.dataset.cIndx]= parseInt(swa.dataset.player);
+            }
+        });
+    }
+
+    //dont all color to be chosen if anothe player alr has it
+    if (claimedBy[cIndx]!==undefined) return;
+
+    //unselect all swatches in curr player grid, select chosen one
+    var currPGrid= document.getElementById('pColor-grid-' + pIndx);
+    currPGrid.querySelectorAll('.pColor-swatch').forEach(function(swa){
+        swa.classList.remove('colorChosen');
+    });
+    document.getElementById('colorswatch-' + pIndx + '-' + cIndx).classList.add('colorChosen');
+
+    //refresh all grids to update chosen state
+    updateClaimedColors();
+}
+
+
+//updateClaimedColors();, after any color picked, scans all player grids and mark them claimed
+function updateClaimedColors() {
+    
+    //find which color each p claimed
+    var colorChosen= {};
+    for (var i=0; i<playersNum;i++){
+        var currPGrid= document.getElementById('pColor-grid-' + i);
+        if (!currPGrid) continue;
+        var cSel= currPGrid.querySelector('.pColor-swatch.colorChosen');
+        if (cSel) colorChosen[i]= parseInt(cSel.dataset.cIndx);
+    }
+
+    //collect all chosen color indices into a set
+    var chosenSet= new Set(Object.values(colorChosen));
+
+    //for each currPGrid, mark swatches alr chosen by another p
+    for (var j=0;j<playersNum;j++){
+        var cpg= document.getElementById('pColor-grid-' + j);
+        if(!cpg) continue;
+        var currPColor= colorChosen[j];
+
+        cpg.querySelectorAll('.pColor-swatch').forEach(function(swa){
+            var ci= parseInt(swa.dataset.cIndx);
+            var currP= ci===currPColor;
+            var isClaimed= chosenSet.has(ci) && !currP;
+            swa.classList.toggle('claimed', isClaimed);
+        });
+    }
+}
+
+//set default selections when page loads at first
+window.onload= function(){
+    document.querySelector('[data-val="4"][onclick*="win"]').click();
+    document.querySelector('[data-val="2"][onclick*="players"]').click();
+};
+
+
+//start game 
+
+function startGame(){
+    var elemErr= document.getElementById('setting-err');
+    elemErr.textContent= '';  //clear prev err messg
+
+    if (!winCondition || !playersNum){
+        elemErr.textContent= 'Please select to connect 4 or 5 in a row, and number of players';
+        return;  //stops func if validation fails
+    }
+
+    var newP= [];
+    for (var i=0;i<playersNum;i++){
+        //read name from input field/default if blank
+        var inptName= document.getElementById('player-name-' + i).value.trim();
+        var pName= inptName || ('Player ' + (i+1));
+
+        var currPGrid= document.getElementById('pColor-grid-' + i);
+        var colorChosen= currPGrid ? currPGrid.querySelector('.pColor-swatch.colorChosen'):null;
+
+        if (!colorChosen){
+            elemErr.textContent= 'Player ' + (i+1) + ' please choose a color';
+            return;
+        }
+
+        var cIndx= parseInt(colorChosen.dataset.cIndx);
+        newP.push({
+            name: pName,
+            colorIdx: cIndx,
+            color: PAWNCOLOR[cIndx].css
+        });
+    }
+
+    //if all valid, start game state
+    players= newP;
+    currPlayer= 0;
+
+    //arr of 49 null cells, all start empty
+    bState= new Array(49).fill(null);
+    selectedCell= null;
+
+    createGScreen();
+    showScreen('game-screen');
+}
+
+
+//createGScreen() called once when game starts, makes all dynamic parts
+function createGScreen(){
+    document.getElementById('winner-badge').textContent= winCondition + ' in a Row';
+    createSidebar();
+    createGBoard();
+    createPPanel();
+    updateCurrTurn();
+}
+
+//createSidebar() makes tab buttons + displays first page of prompt links
+//math.ceil() rounds a decimal up to next whole num, if math.ceil(49/10)->math.ceil(4.9)-> 5 pages
+function createSidebar() {
+    var totPages= Math.ceil(PROMPTS.length/10);
+    var tabElem= document.getElementById('page-tabs');
+    tabElem.innerHTML= '';
+
+    for (var tpage=0; tpage<totPages; tpage++){
+        var startPage= tpage * 10 + 1;
+        var endPage= Math.min(startPage + 9, PROMPTS.length);
+        var tabPage= document.createElement('button');
+        tabPage.className= 'page-tab' + (tpage===0 ? ' active':'');
+        tabPage.textContent= startPage + '-' + endPage;
+        tabPage.onclick= (function(pageNum){
+            return function() {displayPage(pageNum); };
+        }) (tpage);
+        tabElem.appendChild(tabPage);
+    }
+    displayPage(0);
+}
+
+//displayPage(pgIndx) shows sidebar for prompt links for given pg num
+//pgIndx: 0=prompts 1-10, 1=prompts 11-20, etc
+function displayPage(pgIndx){
+    currPage= pgIndx;
+
+    document.querySelectorAll('.page-tab').forEach(function(tb,i){
+        tb.classList.toggle('active', i===pgIndx);
+    });
+
+    var prompLinkElem= document.getElementById('sidebar-links');
+    prompLinkElem.innerHTML= '';
+
+    var startPage= pgIndx * 10;
+    var endPage= Math.min(startPage + 10, PROMPTS.length);
+
+    for (var i= startPage; i<endPage; i++){
+        var promptLink= document.createElement('div');
+        promptLink.className= 'prompt-link' + (bState[i]!==null ? ' answered':'');
+        promptLink.textContent= (i+1) + '. ' + PROMPTS[i].substring(0,40) + '...';
+        promptLink.id= 'sidebar-link-' + i;
+        promptLink.onclick= (function(indx){
+            return function() {openPopup(indx); };
+        }) (i);
+        prompLinkElem.appendChild(promptLink);
+    }
+}
+
+//createGBoard() makes 49 cell divs + adds to board grid
+//each cell shows its num 1-49 if empty, open prompt popup when clicked, can receive placed pawn 
+function createGBoard() {
+    var boardElem= document.getElementById('board');
+    boardElem.innerHTML= '';
+
+    for (var i=0; i<49; i++){
+        var gCell= document.createElement('div');
+        gCell.className= 'cell';
+        gCell.id= 'cell-' +i;
+        gCell.textContent= i+1;
+        gCell.onclick= (function(indx){
+            return function() {openPopup(indx); };
+        })(i);
+
+        //make each cell valid to drag + drop
+        (function(cellElem, cellIndx){
+            cellElem.addEventListener('dragover', function(e){
+                e.preventDefault();  //dropping pawn wont execute w/out this
+                if(bState[cellIndx]===null) cellElem.style.opacity= '0.7';
+            });
+            
+            cellElem.addEventListener('dragleave', function(){
+                cellElem.style.opacity= '1';
+            });
+
+            cellElem.addEventListener('drop', function(e){
+                e.preventDefault();
+                cellElem.style.opacity= '1';
+                if (bState[cellIndx]===null){
+                    selectedCell= cellIndx;
+                    dropPawn();
+                }
+            });
+        })(gCell,i);
+        boardElem.appendChild(gCell);
+    }
+}
+
+//
+function createPPanel() {
+    var pPanel= document.getElementById('player-strippanel');
+    pPanel.innerHTML= '';
+
+    players.forEach(function(p,i){
+        var pCard= document.createElement('div');
+        pCard.className= "player-cards";
+        pCard.id= 'player-cards-' + i;
+        pCard.style.color= p.color;
+
+        //color dot
+        var cDot= document.createElement('div');
+        cDot.className= 'player-dot';
+        cDot.style.background= p.color;
+
+        //player name
+        var name=document.createElement('span');
+        name.textContent= p.name;
+
+        //drag pawn
+        var dragPawn= document.createElement('div');
+        dragPawn.className= 'pawn';
+        dragPawn.style.background= p.color;
+        dragPawn.draggable= true;
+        dragPawn.id= 'pawn-' + i;
+
+        dragPawn.addEventListener('dragstart', (function(pIndx){
+            return function(e){
+                if(pIndx !== currPlayer) {
+                    e.preventDefault();
+                    return;
+                }
+                e.dataTransfer.setData('text/plain', pIndx);
+            };
+        })(i));
+        pCard.appendChild(cDot);
+        pCard.appendChild(name);
+        pCard.appendChild(dragPawn);
+        pPanel.appendChild(pCard);
+    });
+    updateCurrTurn();
+}
+
+//updateCurrTurn() update top bar + player panel to show curr turn
+function updateCurrTurn() {
+    var p= players[currPlayer];
+
+    document.getElementById('currturn-dot').style.background= p.color;
+    document.getElementById('turn-name').textContent= p.name + "'s Turn";
+
+    document.querySelectorAll('.player-cards').forEach(function(tCard,i){
+        tCard.classList.toggle('active-player', i===currPlayer);
+    });
+}
+
+//nextPTurn() moves to next player turn
+//modulo wraps around, if 3 players currPlayer=2(the last)
+function nextPTurn(){
+    currPlayer= (currPlayer+1) % players.length;
+    updateCurrTurn();
+}
+
+
+//openPopup(cellIndx) opens prompt for cell at index cellIndx, does nothing if cell alr filled
+function openPopup(cellIndx){
+    //if cell not empty
+    if (bState[cellIndx] !== null) return;
+    selectedCell= cellIndx;
+
+    document.getElementById('popup-num').textContent= 'Question ' + (cellIndx+1);
+    document.getElementById('popup-text').textContent= PROMPTS[cellIndx];
+    document.getElementById('popup').classList.add('open');
+}
+
+//closePopup(event), closes popup when user clicks dark overlay outside white prompt box
+function closePopup(event){
+    if(event.target===document.getElementById('popup')){
+        closePopupDir();
+    }
+}
+
+
+//closePopupDir() closes popup w/out checking position where click
+//called by return to game board btn
+function closePopupDir(){
+    document.getElementById('popup').classList.remove('open');
+    selectedCell= null;
+}
+
+
+//dropPawn() places curr player pawn into selectedCell
+//updates board state + visual cell + sidebar
+function dropPawn(){
+    if (selectedCell===null) return;
+    if(bState[selectedCell]!==null) return;
+    bState[selectedCell]= currPlayer;  //update game mem
+
+    //update visual board
+    var cell= document.getElementById('cell-' + selectedCell);
+    var p= players[currPlayer];
+    cell.classList.add('filled');
+    cell.style.background= p.color;
+    cell.style.borderColor= p.color;
+    cell.textContent= p.name.charAt(0); //charAt(0)= first char of string
+
+    //update sidebar when prompt answered
+    var sidebarLink= document.getElementById('sidebar-link-' + selectedCell);
+    if (sidebarLink) sidebarLink.classList.add('answered');
+
+    document.getElementById('popup').classList.remove('open');  //close popup
+
+    //check if player won
+    if (checkPWin(currPlayer)){
+        showWinScreen(currPlayer);
+        return;
+    }
+
+    //advance to next player
+    nextPTurn();
+    selectedCell= null;
+}
+
+
+//checks if any player has consecutive winCondition
+//the board as a 1d arr, gridIndx=row*7+col, ex: cell at row=1, col=2-> gridIndx=9
+
+//checkPWin() returns true if pIndx has winning connecting line + calls highlightWCell() if win found 
+function checkPWin(pIndx){
+    var B= 7;  //board 7*7 dimension
+    var W= winCondition;  //4 or 5 consecutive pawns placed
+    
+    //directions:[row change per step, column change per step]
+    //[0,1]: move right (horizontal)
+    //[1,0]: move down (vertical)
+    //[1,1]: down right (diag)
+    //[1,-1]: down left (diag)
+    var gridDirections= [[0,1],[1,0],[1,1],[1,-1]];
+
+    for (var gridRow= 0; gridRow<B; gridRow++){
+        for (var gridCol= 0; gridCol<B; gridCol++) {
+            for (var d=0; d<gridDirections.length; d++){
+                var dRow= gridDirections[d][0];
+                var dCol= gridDirections[d][1];
+                var gridLine= [];
+
+                for (var gridStep=0; gridStep<W; gridStep++){
+                    var r= gridRow + dRow * gridStep;
+                    var c= gridCol + dCol * gridStep;
+
+                    if (r<0 || r>=B || c<0 || c>=B) break;
+
+                    var gridIndx= r * B + c;
+                    
+                    if (bState[gridIndx]===pIndx) {
+                        gridLine.push(gridIndx);
+                    } else {
+                        break;  //streak broken
+                    }
+                }
+
+                if(gridLine.length===W){
+                    highlightWCell(gridLine);
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+//highlightWCell(indices)  adds 'winning' css class to each cell in winning line
+function highlightWCell(indices) {
+    indices.forEach(function(i){
+        document.getElementById('cell-' + i).classList.add('winning');
+    });
+}
+
+
+//showWinScreen(pIndx) shows win overlay w/ winner's name + color
+function showWinScreen(pIndx) {
+    var winP= players[pIndx];
+    document.getElementById('winner-name').textContent= winP.name + ' wins!';
+    document.getElementById('winner-name').style.color= winP.color;
+    document.getElementById('winner-screen').classList.add('active');
+}
+
+//showScreen(id) shows screen w given ID, hides other screens
+//finds all elements w class 'screen' remove 'active' class from each
+//finds element w given id, add 'active' class to it 
+//in css file '.screen' {display: none} hidden by default, '.screen.active' {display: block;} visible when active
+function showScreen(id){
+    document.querySelectorAll('.screen').forEach(function(scrn){
+        scrn.classList.remove('active');
+    });
+    document.getElementById(id).classList.add('active');
+}
+
+//playAgain(), resets all game state var back to starting val + return to setup screen for fresh game
+function playAgain(){
+    winCondition= null;  
+    playersNum= null;
+    players= [];  
+    currPlayer= 0; 
+    bState= [];  
+    selectedCell= null;  
+    
+    document.getElementById('winner-screen').classList.remove('active');
+    showScreen('setting-screen');
+
+    document.querySelector('[data-val="4"][onclick*="win"]').click();
+    document.querySelector('[data-val="2"][onclick*="players"]').click();
+}
+
+</script>   
+</body>
+</html>

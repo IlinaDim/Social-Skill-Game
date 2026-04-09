@@ -1,0 +1,676 @@
+/*styles.css*/
+
+
+/*css variables, store values to reuse everywhere*/
+:root{
+    /*player pieces colors*/
+    --red: #e74c3c;
+    --purple: #9b59b6;
+    --green: #27ae60;
+    --blue: #2980b9;
+
+    /*colors for page*/
+    --bg: #f0f4ff;
+    --card: #ffffff;
+    --text: #2c3e50;
+    --gold: #f39c12; /*winning highlights*/
+
+    --shadow: 0 4px 20px rgba(0,0,0,0.12);
+}
+
+
+/*reset + base styling*/
+/*each diff browser has their own default styling, reset them from zero so it can be clean*/
+
+/*apply to every elem*/
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body{
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+
+/*screen visibility*/
+/*game has multiple "screens", only one seen at time*/ 
+/*javascript switches screens by add/removing 'active' class*/
+
+/*all screens hidden by default*/
+.screen{
+    display: none;
+}
+
+/*active class screen is visible*/
+.screen.active{
+    display: block;
+}
+
+/*special case when game screen needs flexbox layout, sidebar + board side by side*/
+#game-screen{
+    display: none;
+    flex-direction: column;  /*stack children top to bottom*/
+    height: 100vh;
+    overflow: hidden; /*stop page from scrolling*/
+}
+
+#game-screen.active{
+    display: flex;  /*overrides 'block' if screen needs flexbox*/
+}
+
+
+/*screen set up*/
+
+/*center + limit width*/
+#setting-screen{
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 40px 20px;
+}
+
+.main-title{
+    font-family: 'Fredoka One', sans-serif; 
+    font-size: 2rem;
+    text-align: center;
+    color: var(--purple);
+    text-shadow: 3px 3px 0 rgba(155,89,182,0.2);
+    margin-bottom: 8px;
+}
+
+.tagline{
+    text-align: center;
+    color: #888;
+    font-size: 1rem;
+    margin-bottom: 30px; 
+}
+
+/*card wrapping setup sec*/
+.setting-card{
+    background: var(--card);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+}
+
+/*heading in each card*/
+.setting-card h2{
+    font-family: 'Fredoka One', sans-serif;
+    font-size: 1.4rem;
+    color: var(--purple);
+    margin-bottom: 16px;
+}
+
+/*buttons to choose 4 or 5 rows*/
+.options-row{
+    display: flex; /*display side by side*/
+    gap: 15px;
+    flex-wrap: wrap; /*wrap to next line on small screens*/
+}
+
+/*unselected state buttons*/
+.options-btn{
+    flex: 1;
+    min-width: 100px;
+    padding: 14px 10px;
+    border: 3px solid #e0e0e0;
+    border-radius: 14px;
+    background: white;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s; /*smooth all property changes over 0.2 sec*/
+}
+
+/*selected button, javascript adds option when clicked*/
+.options-btn.selected{
+    border-color: var(--purple);
+    background: #f3eaff;
+    color: var(--purple);
+    transform: scale(1.04); /*make slightly larger, visually show its been chosen*/
+}
+
+
+/*container for picking pawn color*/
+.pColor-grid{
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+/*wrapper for each pawn + label*/
+.pColor-pick{
+    display: flex;
+    flex-direction: column; /*pawns stacked above labels*/
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+}
+
+.pColor-swatch{
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;  
+    border: 4px solid transparent; 
+    transition: all 0.2s;
+}
+
+/*swatch taken by another player, shown grayed out and unclickable*/
+.pColor-swatch.claimed{
+    opacity: 0.4;
+    cursor: not-allowed;
+    filter: grayscale(1); 
+} 
+
+/*currently selected swatch*/
+.pColor-swatch.colorChosen{
+    border-color: #333;
+    transform: scale(1.15);
+    box-shadow: 0 0 0 3px white, 0 0 0 6px #333;
+}
+
+/*label for each color swatch*/
+.pColor-label{
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase; 
+    letter-spacing: 0.05em; 
+}
+
+
+/*player name input*/
+
+/*one row for each player*/
+/*JS sets flexDirection:column inline, so align-items:stretch lets children fill full width*/
+.player-row{
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;  /*divider line*/
+}
+
+/*remove divider from last player*/
+.player-row:last-child {
+    border-bottom: none;
+}
+
+/*label inside player row*/
+.player-row label {
+    font-weight: 700;
+    min-width: 90px;  /*keeps labels aligned even w/ diff text len*/
+}
+
+/*text input field for player name*/
+.player-row input{
+    flex: 1;
+    padding: 8px 12px;
+    border: 2px solid #ddd;
+    border-radius: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+}
+
+/*input field when clicked*/
+.player-row input:focus {
+    outline: none;
+    border-color: var(--purple);
+}
+
+
+/*starting button*/
+.startG-btn{
+    display: block;
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--purple), #6c3483);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    font-family: 'Fredoka One', sans-serif;
+    font-size: 1.5rem;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(155,89,182,0.4);
+    transition: all 0.2s;
+}
+
+.startG-btn:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(155,89,182,0.5);
+}
+
+/*bar at top of game that shows game title, player turn, win condition badge*/
+.topPage-bar{
+    background: white;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;  /*center vertically*/
+    justify-content: space-between;  /*push items to left/center/right*/
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    flex-shrink: 0;  /*flexbox won't compress top bar*/
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.topPage-bar h1{
+    font-family: 'Fredoka One', sans-serif;
+    font-size: 1.3rem;
+    color: var(--purple);
+}
+
+/*indicates when its player x's turn*/
+.currturn-indicator{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+/*color of dot when its player's turn*/
+.currturn-dot{
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/*pill badge for 4 in row/5 in row*/
+.winner-badge{
+    background: var(--bg);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--purple);
+}
+
+/*main content below top bar*/
+.game-maincontent{
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+}
+
+
+/*sidebar panel for prompt links, jump directly to question*/
+.promptSidebar{
+    width: 220px;
+    background: white;
+    border-right: 1px solid #eee; 
+    overflow-y: auto;  /*scrollable if content taller than sidebar*/
+    padding: 10px;
+    flex-shrink: 0;  /*don't let flexbox squeeze below 220px*/
+}
+
+.promptSidebar h3{
+    font-family: 'Fredoka One', sans-serif;
+    color: var(--purple);
+    font-size: 1rem;
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+/*row to nav pages of diff prompts "1-10","11-20", etc*/
+.page-tabs{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+/*individual tab button — class name matches JS: 'page-tab'*/
+.page-tab{
+    flex: 1;
+    min-width: 60px;
+    padding: 5px 4px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    background: white;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+}
+
+.page-tab.active{
+    border-color: var(--purple);
+    background: #f3eaff;
+    color: var(--purple);
+}
+
+/*single prompt link in sidebar*/
+.prompt-link{
+    display: block;
+    padding: 8px 10px;
+    margin-bottom: 3px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--text);
+    border: 1px solid transparent;
+}
+
+.prompt-link:hover{
+    background: #f3eaff;
+    border-color: var(--purple);
+    color: var(--purple);
+}
+
+/*already answered prompt, javascript adds class after pawn placed in a cell*/
+.prompt-link.answered{
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
+
+/*droppable/clickable cells + 7*7 grid styling*/
+.board-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center; 
+    padding: 16px;
+    overflow: auto;
+}
+
+/*grid container*/
+/*'repeat(7, 1fr)'= 7 columns, each 1 "fraction" of available space*/
+.board{
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    width: min(560px, 95vw); /*picks smaller of two vals, more responsive*/
+}
+
+/*individual cell on full board*/
+.cell{
+    aspect-ratio: 1;  
+    border-radius: 14px;
+    background: white;
+    border: 2px solid #ddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fredoka One', sans-serif;
+    font-size: 1.1rem;
+    cursor: pointer;
+    position: relative; 
+    transition: all 0.2s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+/*cell hover, only when not occupied*/
+/*not(.filled) is to skip this if cell has class filled*/
+.cell:hover:not(.filled){
+    border-color: var(--purple);
+    background: #f8f0ff;
+    transform: scale(1.04);
+}
+
+/*filled cell w/ pawn inside, javascript adds class and sets bg color*/
+.cell.filled{
+    cursor: default;  /*can't interact bc no pointer*/
+    border-color: transparent;
+    color: white;  /*initial player text white on color bg*/
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+/*winning cell part of winning connecting line, javascript adds class after a player wins*/
+.cell.winning{
+    animation: pulsing-win 0.7s ease-in-out infinite alternate;
+    box-shadow: 0 0 20px 6px rgba(243,156,18,0.7);
+    border-color: var(--gold) !important; /*!important overrides inline styling*/
+}
+
+/*@keyframes defines named animation*/
+/*'pulsing-win' is scaling for cells from normal to slightly larger, for pulse effect*/
+/*'infinite alternate' makes it a loop reverse direction each time*/
+@keyframes pulsing-win{
+    from {transform: scale(1);}
+    to {transform: scale(1.08);}
+}
+
+
+/*section showing all players + pawn colors/names/drag/drop*/
+
+.player-strippanel{
+    background:white;
+    border-top: 1px solid #eee;
+    display: flex;
+    gap: 10px;
+    padding: 10px 16px;
+    flex-shrink: 0;
+    overflow-x: auto; /*scroll horizontal if too many players*/
+}
+
+/*one card for each player*/
+.player-cards{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 30px;
+    border: 3px solid transparent;
+    background: #f8f8f8;
+    font-weight: 700;
+    font-size: 1rem;
+    transition: all 0.2s;
+}
+
+/*active player card has color border, 'currentColor' means to use elem own color prop value*/
+/*since javascript sets color: [player's hex] on card elem, currentColor automatically becomes that player's color*/
+.player-cards.active-player{
+    border-color: currentColor;
+    background: white;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+}
+
+.player-dot{
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+}
+
+/*draggable pawn players use instead of clicking on cell*/
+.pawn{
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.6); 
+    cursor: grab;  /*open hand cursor*/
+    box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+    transition: transform 0.1s;
+    flex-shrink: 0;  
+}
+
+.pawn.active{
+    cursor: grabbing;
+    transform: scale(1.15);
+}
+
+
+/*pop up styling when player clicks cell, show full prompt + place pawn btn*/
+
+.popup-overlay{
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;  /*above all content*/
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+/*javascript adds open class to make popup visible*/
+.popup-overlay.open{
+    display: flex;
+}
+
+/*white box in center of overlay*/
+.popup-box{
+    background: white;
+    border-radius: 24px;
+    padding: 36px; 
+    max-width: 540px;
+    width: 100%;
+    position: relative;  /*lets child elem use pos:absolute*/
+    animation: pop-in 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+@keyframes pop-in{
+    from {transform: scale(0.8); opacity: 0;}
+    to {transform: scale(1); opacity: 1;}
+}
+
+/*label above prompt text*/
+.popup-num{
+    font-family: 'Fredoka One', sans-serif;
+    font-size: 1rem;
+    color: var(--purple);
+    margin-bottom: 6px;
+}
+
+/*style for full prompt*/
+.popup-text{
+    font-size: 1.1rem;
+    line-height: 1.7;
+    color: var(--text);
+    margin-bottom: 24px;
+}
+
+/*return to game board btn*/
+/*pos:absolute places it relative to .popup-box (has pos:relative)*/
+.goback-btn{
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: var(--purple);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.goback-btn:hover{
+    background: #6c3483; 
+}
+
+/*confirm answered question + place pawn btn*/
+.droppawn-btn{
+    display: block;
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg,var(--purple),#6c3483);
+    color: white;
+    border: none;
+    border-radius: 15px;
+    font-family: 'Fredoka One', sans-serif;
+    font-size: 1.2rem;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(155,89,182,0.35);
+    transition: all 0.2s;
+}
+
+.droppawn-btn:hover{
+    transform: translateY(-2px);
+}
+
+
+/*full screen overlay when a player wins in highest z-index*/
+#winner-screen{
+    display:none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8); /*darker than prompt popup overlay*/
+    z-index: 200;  /*above popup z index*/
+    align-items: center;
+    justify-content: center;
+}
+
+/*javascript adds active when showing win screen*/
+#winner-screen.active{
+    display: flex;
+}
+
+/*centered white box w/ winning player's info*/
+.winner-box{
+    background: white;
+    border-radius: 28px;
+    padding: 50px 40px;
+    text-align: center;
+    max-width: 420px;
+    width: 90%;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+    animation: pop-in 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+/*trophy emoji for winner*/
+.winner-emoji{
+    font-size: 4rem;
+    margin-bottom: 10px;
+}
+
+/*winner title*/
+.winner-title{
+    font-family: 'Fredoka One', sans-serif;
+    font-size: 2rem;
+    color: var(--gold);
+    margin-bottom: 8px;
+}
+
+/*announces which player won + color set by js to match*/
+.winner-name{
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 24px;
+}
+
+/*styling for play again btn*/
+.playagain-btn{
+    padding: 16px 40px;
+    background: linear-gradient(135deg,var(--purple),#6c3483);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    font-family: 'Fredoka One', sans-serif;
+    font-size: 1.4rem;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(155,89,182,0.4);
+    transition: all 0.2s;
+}
+
+.playagain-btn:hover{
+    transform: translateY(-2px);
+}
+
+
+/*utility classes, reusable for specific purpose*/
+/*red err message when setup validation fails*/
+.err-messg{
+    color: #e74c3c;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-top: 8px;
+    min-height: 20px; /*space reserved so layout doesn't jump when shows*/ 
+}
